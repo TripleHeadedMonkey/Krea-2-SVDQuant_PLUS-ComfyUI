@@ -18,10 +18,14 @@ from .svdquant_w4a4 import (
     NODE_CLASS_MAPPINGS as _W4A4_NODES,
     NODE_DISPLAY_NAME_MAPPINGS as _W4A4_NAMES,
 )
+from .quant_editor_nodes import (
+    NODE_CLASS_MAPPINGS as _EDITOR_NODES,
+    NODE_DISPLAY_NAME_MAPPINGS as _EDITOR_NAMES,
+)
 
 NODE_CLASS_MAPPINGS = {**_LORA_NODES, **_W4A4_NODES, **_DIAG_NODES, **_QUANT_NODES,
-                       **_CAPTURE_NODES}
+                       **_CAPTURE_NODES, **_EDITOR_NODES}
 NODE_DISPLAY_NAME_MAPPINGS = {**_LORA_NAMES, **_W4A4_NAMES, **_DIAG_NAMES, **_QUANT_NAMES,
-                              **_CAPTURE_NAMES}
+                              **_CAPTURE_NAMES, **_EDITOR_NAMES}
 
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"]

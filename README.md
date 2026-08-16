@@ -33,6 +33,14 @@ JSONL experiment history. Baking streams untouched byte ranges from the base
 checkpoint and writes accepted native INT8 replacements with provenance
 metadata, leaving no runtime SVD branch or Quant Editor dependency.
 
+The Session node needs both the loaded `MODEL` and an explicit
+`base_quant_checkpoint` dropdown selection. Select the exact native INT8 file
+used by `UNETLoader`; ComfyUI's `MODEL` object does not retain its source
+filename. The node validates all 224 `int8_tensorwise` targets before creating
+or reopening the session. Connect the Session node's `session` output to the
+Editor's `session` input—ComfyUI reports “Required input is missing: session”
+when that link is absent.
+
 **Weights and all example images:**
 [huggingface.co/AlperKTS/Krea-2-SVDQuant-ComfyUI](https://huggingface.co/AlperKTS/Krea-2-SVDQuant-ComfyUI)
 

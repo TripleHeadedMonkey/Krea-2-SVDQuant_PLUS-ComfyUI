@@ -1,23 +1,82 @@
 """ComfyUI node surface for the Krea2 Quant Editor."""
 from __future__ import annotations
-import json, os
+import json
+import os
+
 import folder_paths
 from safetensors import safe_open
 from safetensors.torch import save_file
-from .quant_editor_rules import parse_rules,resolve_rules,compile_edit_plan,serialize_resolved_rules,preview_plan
-from .quant_editor_session import QuantEditorSession,Candidate,candidate_id
-from .quant_editor_bake import streaming_bake,editor_metadata
-from .quantize_krea2 import detect_prefix
+
+from .quant_editor_bake import editor_metadata, streaming_bake
+from .quant_editor_rules import (
+    compile_edit_plan,
+    parse_rules,
+    preview_plan,
+    resolve_rules,
+    serialize_resolved_rules,
+)
+from .quant_editor_session import Candidate, QuantEditorSession, candidate_id
+from .quantize_krea2 import detect_prefix, is_target
+
+
+def _checkpoint_quant_targets(path):
+    """Return the native-INT8 target layers and fail before creating a session."""
+    with safe_open(path, framework="pt", device="cpu") as handle:
+        keys = list(handle.keys())
+        prefix = detect_prefix(keys)
+        targets = []
+        for key in keys:
+            if not key.endswith(".comfy_quant"):
+                continue
+            layer = key[:-len(".comfy_quant")]
+            if not is_target(layer, prefix):
+                continue
+            config = json.loads(bytes(handle.get_tensor(key).tolist()))
+            if config.get("format") != "int8_tensorwise":
+                raise RuntimeError(
+                    "{} uses {!r}; the Quant Editor prototype requires native "
+                    "int8_tensorwise for every edited layer".format(layer, config.get("format"))
+                )
+            targets.append(layer)
+    if len(targets) != 224:
+        raise RuntimeError(
+            "{} contains {} native INT8 Krea2 target layers; expected 224".format(path, len(targets))
+        )
+    return targets
 
 class Krea2QuantEditorSessionNode:
- @classmethod
- def INPUT_TYPES(cls): return {"required":{"model":("MODEL",),"reference_model":(folder_paths.get_filename_list("diffusion_models"),),"session_name":("STRING",{"default":"krea2_editor"}),"reset_session":("BOOLEAN",{"default":False})}}
- RETURN_TYPES=("MODEL","KREA2_QUANT_SESSION","STRING"); RETURN_NAMES=("accepted_model","session","status"); FUNCTION="open"; CATEGORY="Krea2/SVDQuant"
- def open(self,model,reference_model,session_name,reset_session=False):
-  reference=folder_paths.get_full_path_or_raise("diffusion_models",reference_model); base=getattr(model,"krea2_quant_checkpoint",None)
-  if not base: raise RuntimeError("model does not expose its native INT8 checkpoint path")
-  root=os.path.join(folder_paths.get_output_directory(),"krea2_quant_editor"); s=QuantEditorSession(root,session_name,reference,base,reset_session)
-  return model,s,"Session {} at revision {}".format(session_name,s.revision)
+    @classmethod
+    def INPUT_TYPES(cls):
+        models = folder_paths.get_filename_list("diffusion_models")
+        return {"required": {
+            "model": ("MODEL",),
+            "base_quant_checkpoint": (models, {
+                "tooltip": "The same native int8_tensorwise checkpoint loaded by UNETLoader.",
+            }),
+            "reference_model": (models, {
+                "tooltip": "The original BF16 Krea2 checkpoint used as the editing reference.",
+            }),
+            "session_name": ("STRING", {"default": "krea2_editor"}),
+            "reset_session": ("BOOLEAN", {"default": False}),
+        }}
+
+    RETURN_TYPES = ("MODEL", "KREA2_QUANT_SESSION", "STRING")
+    RETURN_NAMES = ("accepted_model", "session", "status")
+    FUNCTION = "open"
+    CATEGORY = "Krea2/SVDQuant"
+
+    def open(self, model, base_quant_checkpoint, reference_model, session_name,
+             reset_session=False):
+        reference = folder_paths.get_full_path_or_raise("diffusion_models", reference_model)
+        base = folder_paths.get_full_path_or_raise("diffusion_models", base_quant_checkpoint)
+        targets = _checkpoint_quant_targets(base)
+        root = os.path.join(folder_paths.get_output_directory(), "krea2_quant_editor")
+        session = QuantEditorSession(root, session_name, reference, base, reset_session)
+        return model, session, (
+            "Session {} at revision {}; validated {} native INT8 target layers. "
+            "base_quant_checkpoint must be the file loaded by UNETLoader."
+            .format(session_name, session.revision, len(targets))
+        )
 
 class Krea2QuantEditor:
  @classmethod

@@ -1,0 +1,12 @@
+{
+  "last_node_id": 4, "last_link_id": 5,
+  "nodes": [
+    {"id": 1, "type": "UNETLoader", "pos": [20, 20], "size": [315, 82], "outputs": [{"name": "MODEL", "type": "MODEL", "links": [1]}], "widgets_values": ["Krea2-Turbo-INT8-convrot.safetensors", "default"]},
+    {"id": 2, "type": "Krea2QuantEditorSession", "pos": [380, 20], "size": [360, 180], "inputs": [{"name": "model", "type": "MODEL", "link": 1}], "outputs": [{"name": "accepted_model", "type": "MODEL", "links": [2]}, {"name": "session", "type": "KREA2_QUANT_SESSION", "links": [3, 4]}, {"name": "status", "type": "STRING", "links": null}], "widgets_values": ["Krea2-Turbo-INT8-convrot.safetensors", "turbo.safetensors", "prototype", false]},
+    {"id": 3, "type": "Krea2QuantEditor", "pos": [790, 180], "size": [380, 420], "inputs": [{"name": "model", "type": "MODEL", "link": 2}, {"name": "session", "type": "KREA2_QUANT_SESSION", "link": 3}], "outputs": [{"name": "candidate_model", "type": "MODEL", "links": null}, {"name": "candidate", "type": "KREA2_QUANT_CANDIDATE", "links": [5]}, {"name": "resolved_rules", "type": "STRING", "links": null}, {"name": "metrics", "type": "STRING", "links": null}, {"name": "status", "type": "STRING", "links": null}], "widgets_values": ["*:0.0..1.0", 100, 0.2, 0.8, "feedback", 32, 256, 2, true, true]},
+    {"id": 4, "type": "Krea2QuantDecision", "pos": [1210, 240], "size": [260, 100], "inputs": [{"name": "session", "type": "KREA2_QUANT_SESSION", "link": 4}, {"name": "candidate", "type": "KREA2_QUANT_CANDIDATE", "link": 5}], "outputs": [{"name": "session", "type": "KREA2_QUANT_SESSION", "links": null}, {"name": "status", "type": "STRING", "links": null}], "widgets_values": ["no_change"]}
+  ],
+  "links": [[1, 1, 0, 2, 0, "MODEL"], [2, 2, 0, 3, 0, "MODEL"], [3, 2, 1, 3, 1, "KREA2_QUANT_SESSION"], [4, 2, 1, 4, 0, "KREA2_QUANT_SESSION"], [5, 3, 1, 4, 1, "KREA2_QUANT_CANDIDATE"]],
+  "groups": [{"title": "Connect accepted_model to KSampler A and candidate_model to KSampler B; share every sampling input.", "bounding": [350, -30, 1120, 680], "color": "#3f789e", "font_size": 18}],
+  "config": {}, "extra": {}, "version": 0.4
+}

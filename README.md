@@ -1,5 +1,46 @@
 # Krea 2 SVDQuant & Native Quantization for ComfyUI
 
+## Quant Editor prototype
+
+The **Krea2 Quant Editor Session**, **Krea2 Quant Editor**, **Krea2 Quant
+Decision**, and **Krea2 Quant Editor Bake** nodes provide a revisioned,
+human-guided search over the existing 224 native-INT8 transformer linears. The
+editor refuses to silently substitute a dequantized BF16 preview when the
+native candidate integration is unavailable.
+
+Rules are applied top-to-bottom. They range from `*`, blocks and families such
+as `8-20.attn`, down to BF16 source regions such as
+`12.attn.wv[o=0:512,i=1024:2048]`:
+
+```text
+*:0.25
+8-20:0.2..0.8
+15.attn.wv:0.9;method=svd_feedback;rank=32;group=256;iters=2
+15.attn.wv[o=0:384]:1.2
+10.attn.wv:base
+```
+
+SHA-256-derived random streams are stable per target, parameter, and region, so
+unrelated rules cannot perturb resolved values. Copy the exact resolved output
+to replay a candidate with any seed. Regions describe logical source weights;
+convrot and shared scales mean a scalar selection can affect multiple physical
+INT8 codes, which the metrics report without treating matrix error as an image
+quality judgement.
+
+Sessions are stored under `output/krea2_quant_editor/<session_name>/`. They
+atomically persist accepted revisions, reject stale candidates, and retain a
+JSONL experiment history. Baking streams untouched byte ranges from the base
+checkpoint and writes accepted native INT8 replacements with provenance
+metadata, leaving no runtime SVD branch or Quant Editor dependency.
+
+The Session node needs both the loaded `MODEL` and an explicit
+`base_quant_checkpoint` dropdown selection. Select the exact native INT8 file
+used by `UNETLoader`; ComfyUI's `MODEL` object does not retain its source
+filename. The node validates all 224 `int8_tensorwise` targets before creating
+or reopening the session. Connect the Session node's `session` output to the
+Editor's `session` input—ComfyUI reports “Required input is missing: session”
+when that link is absent.
+
 **Weights and all example images:**
 [huggingface.co/AlperKTS/Krea-2-SVDQuant-ComfyUI](https://huggingface.co/AlperKTS/Krea-2-SVDQuant-ComfyUI)
 
